@@ -1,5 +1,5 @@
 import { ipcMain } from "electron";
-import { baseConnectionString, createDatabase, getDatabases, getTablesList } from "./dbWorker";
+import { baseConnectionString, createDatabase, getDatabases, getTableData, getTablesList } from "./dbWorker";
 
 export const initIpcHandlers = () => {
   ipcMain.handle("getDB", async () => {
@@ -19,6 +19,11 @@ export const initIpcHandlers = () => {
 
   ipcMain.handle("getDbTables", async (event, db) => {
     const result = await getTablesList(db);
+    return result;
+  })
+
+  ipcMain.handle("getTableData", async (event, db, table) => {
+    const result = await getTableData(db, table);
     return result;
   })
 }

@@ -1,8 +1,24 @@
 import { create } from 'zustand'
+import { immer } from "zustand/middleware/immer";
 
-const useDatabases = create((set) => ({
+export const useDatabases = create(immer((set) => ({
+  currentDatabase: null,
   databases: [],
-  increasePopulation: () => set((state) => ({ bears: state.bears + 1 })),
-  removeAllBears: () => set({ bears: 0 }),
-  updateBears: (newBears) => set({ bears: newBears }),
-}))
+  setDatabases: (dbList) => set(state => {
+    state.databases = dbList;
+  }),
+  setCurrentDatabase: (dbName) => set(state => {
+    state.currentDatabase = dbName;
+  })
+})))
+
+export const useTables = create(immer((set) => ({
+  tables: [],
+  setTables: (tableList) => set(state => {
+    state.tables = tableList;
+  }),
+  tableData: [],
+  setTableData: (data) => set(state => {
+    state.tableData = data;
+  })
+})))

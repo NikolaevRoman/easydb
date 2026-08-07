@@ -100,4 +100,23 @@ export async function getTablesList(db) {
   }
 }
 
+export async function getTableData(db, table) {
+  let data = [];
+  const client = getClient(db)
+
+  try {
+    await client.connect();
+
+    const query = `SELECT * FROM ${table}`;
+    const res = await client.query(query);
+
+    data = res.rows;
+  } catch (err) {
+    console.error('Error executing query', err.stack);
+  } finally {
+    await client.end();
+    return data;
+  }
+}
+
 export const baseConnectionString = "postgres://postgres:postgres@localhost:5432"
