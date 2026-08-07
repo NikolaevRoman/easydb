@@ -1,14 +1,17 @@
 import {useCallback, useState, useEffect} from "react"
+import DbAddDialog from "./components/DbAddDialog";
+import Header from "./components/Header";
 
 function App() {
 
   const [dbList, setDbList] = useState([]);
+  const [showAddDialog, setShowAddDialog] = useState(false)
   const [connectionString, setConnectionString] = useState("");
 
   const ipcHandle = () => window.electron.ipcRenderer.send('ping')
 
   const getDB = useCallback(async () => {
-    const dbListUp = await window.api.getDatabases();
+    const dbListUp = await window.api.getDatabases() ?? [];
     console.log(dbListUp)
     setDbList(dbListUp)
   }, [])
@@ -19,18 +22,33 @@ function App() {
     setConnectionString(result )
   }
 
+  const handleDbCreation = () => {
+    setShowAddDialog(prev => !prev)
+  }
+
+  const handleDbSelection = async (event) => {
+    console.log(event)
+    const result = await window.api.getDbTables(event.target.value);
+    console.log(result)
+  }
+
   useEffect(() => {
     getDB()
     getConnectionString()
   }, [])
 
   return (
-    <>
-      <select>
+    <div className="wrapper">
+    <Header>
+      <button onClick={handleDbCreation}>Добавить базу</button>
+
+    </Header>
+      <select onChange={handleDbSelection}>
         {dbList.map(item => <option value={item}>{item}</option>)}
       </select>
       <div>Current database connection string: {connectionString}</div>
-    </>
+      {showAddDialog && <DbAddDialog setShowAddDialog={setShowAddDialog} getDB={getDB} />}
+    </div>
   )
 }
 

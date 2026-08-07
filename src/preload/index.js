@@ -4,7 +4,9 @@ import { electronAPI } from '@electron-toolkit/preload'
 // Custom APIs for renderer
 const api = {
   getDatabases: () => ipcRenderer.invoke("getDB"),
-  getConnectionString: () => ipcRenderer.invoke("getBaseConnectionString")
+  getConnectionString: () => ipcRenderer.invoke("getBaseConnectionString"),
+  createDb: (name) => ipcRenderer.invoke("createDb", name),
+  getDbTables: (db) => ipcRenderer.invoke("getDbTables", db),
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
