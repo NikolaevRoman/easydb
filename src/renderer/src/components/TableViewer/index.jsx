@@ -56,8 +56,9 @@ export function TableViewer() {
         const value = info.getValue();
         if (typeof value === "boolean") {
           return value ? "true" : "false";
-        }
-        else {
+        } else if (typeof value === "object") {
+          return JSON.stringify(value);
+        } else {
           return value;
         }
       },
