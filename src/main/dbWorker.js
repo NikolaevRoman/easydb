@@ -107,7 +107,7 @@ export async function getTableData(db, table) {
   try {
     await client.connect();
 
-    const query = `SELECT * FROM ${table}`;
+    const query = `SELECT *, ctid FROM ${table}`;
     const res = await client.query(query);
 
     data = res.rows;
@@ -116,6 +116,33 @@ export async function getTableData(db, table) {
   } finally {
     await client.end();
     return data;
+  }
+}
+
+export async function updateTableData(db, table, data) {
+  let ret = [];
+  const client = getClient(db)
+
+  try {
+    await client.connect();
+
+    const query = `
+      UPDATE ${table} 
+      SET ${data.column}=${data.value}
+      WHERE ctid = ${data.ctid}
+    `;
+
+
+    const res = await client.query(query);
+    console.log("Query result")
+
+    // data = res.rows;
+    console.log(res)
+  } catch (err) {
+    console.error('Error executing query', err.stack);
+  } finally {
+    await client.end();
+    return ret;
   }
 }
 

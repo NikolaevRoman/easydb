@@ -26,4 +26,9 @@ export const initIpcHandlers = () => {
     const result = await getTableData(db, table);
     return result;
   })
+
+  ipcMain.handle("updateTableData", async (event, db, table, data) => {
+    const result = await updateTableData(db, table, data);
+    return result;
+  })
 }

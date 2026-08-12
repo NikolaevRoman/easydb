@@ -14,11 +14,15 @@ export const useDatabases = create(immer((set) => ({
 
 export const useTables = create(immer((set) => ({
   tables: [],
+  currentTable: null,
   setTables: (tableList) => set(state => {
     state.tables = tableList;
   }),
   tableData: [],
   setTableData: (data) => set(state => {
     state.tableData = data;
+  }),
+  setCurrentTable: value => set(state => {
+    state.currentTable = value
   })
 })))
