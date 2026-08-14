@@ -1,12 +1,14 @@
 
-import React from 'react';
+import React, {useState} from 'react';
 import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
   useReactTable,
+  getFilteredRowModel,
 } from '@tanstack/react-table'
 import { useTables, useDatabases } from '../../store';
+import { refreshTable } from './Functions';
 // import type { ColumnDef } from '@tanstack/react-table'
 
 // // 1. Define the shape of your data
@@ -72,76 +74,64 @@ const defaultColumn  = {
 }
 
 export function TableViewer() {
-  // 4. Define your columns
   //store 
   const tableData = useTables((state) => state.tableData);
   const setData = useTables((state) => state.setTableData);
-  const currentDatabase = useDatabases(state => state.currentDatabase)
-  const currentTable = useTables(state => state.currentTable)
+  const currentDatabase = useDatabases(state => state.currentDatabase);
+  const currentTable = useTables(state => state.currentTable);
+  const filterString = useTables(state => state.filterString);
+
+  //states
+  const [columnFilters, setColumnFilters] = useState([])
 
   const columnHelper = createColumnHelper()
 
   const columns = Object.keys(tableData[0] ?? {}).filter(item => item !== "ctid").map(item => {
     return columnHelper.accessor(item, {
       header: item,
-      // cell: (info) => {
-      //   const value = info.getValue();
-      //   if (typeof value === "boolean") {
-      //     return value ? "true" : "false";
-      //   } else if (typeof value === "object") {
-      //     return JSON.stringify(value);
-      //   } else {
-      //     return value;
-      //   }
-      // },
     })
   })
 
-//   [
-//   {
-//     accessorKey: 'firstName', // accessorKey shorthand
-//     header: 'First Name',
-//     cell: (info) => info.getValue(),
-//   },
-//   {
-//     accessorFn: (row) => row.lastName, // accessorFn alternative with a custom id
-//     id: 'lastName',
-//     header: () => <span>Last Name</span>,
-//     cell: (info) => <i>{info.getValue<string>()}</i>,
-//   },
-//   {
-//     accessorKey: 'age',
-//     header: () => 'Age',
-//   },
-// ]
-  // 5. Create the table instance
   const table = useReactTable({
     data:tableData,
     columns,
     defaultColumn,
     getCoreRowModel: getCoreRowModel(),
      meta: {
-      updateData: (rowIndex, columnId, value) => {
+      updateData: async (rowIndex, columnId, value) => {
         // Skip page index reset until after next rerender
          // skipAutoResetPageIndex()
-         const newData = tableData.map((row, index) => {
-            if (index === rowIndex) {
-              return {
-                ...tableData[rowIndex],
-                [columnId]: value,
-              }
-            }
-            return row
-          })
-         setData(newData);
-         console.log(tableData[rowIndex])
-         console.log("Updating info", rowIndex, columnId, value);
-         window.api.updateTableData(currentDatabase, currentTable, {ctid: tableData[rowIndex].ctid, column: columnId, value: value})
-      },
+        //  const newData = tableData.map((row, index) => {
+        //     if (index === rowIndex) {
+        //       return {
+        //         ...tableData[rowIndex],
+        //         [columnId]: value,
+        //       }
+        //     }
+        //     return row
+        //   })
+        //  setData(newData);
+         console.log(tableData[rowIndex][columnId] === value)
+         if (tableData[rowIndex][columnId] === value) {
+           console.log("Updating drop")
+           return
+         }
+          console.log("Updating info", rowIndex, columnId, value);
+          await window.api.updateTableData(currentDatabase, currentTable, {ctid: tableData[rowIndex].ctid, column: columnId, value: value})
+          const newTableData = await refreshTable(currentDatabase, currentTable);
+          setData(newTableData);
+       },
     },
+    filterFns: {},
+    state: {
+      columnFilters,
+    },
+    onColumnFiltersChange: setColumnFilters,
+    getFilteredRowModel: getFilteredRowModel(), //client side filtering
   })
   // 6. Render markup from the table instance APIs
-  return  (!Array.isArray(tableData) || tableData.length === 0) ? (
+  return <div className="table-viewer">
+    {(!Array.isArray(tableData) || tableData.length === 0) ? (
     <div>No data available</div>
   ) : (
      <table>
@@ -152,10 +142,19 @@ export function TableViewer() {
                 <th key={header.id}>
                   {header.isPlaceholder
                     ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
+                    : <>
+                      <div>
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                      </div>
+                      {header.column.getCanFilter() ? (
+                        <div>
+                          <Filter column={header.column} />
+                        </div>
+                      ) : null}
+                    </>}
                 </th>
               ))}
             </tr>
@@ -189,5 +188,88 @@ export function TableViewer() {
           ))}
         </tfoot>
       </table>
+  )}
+  </div>
+}
+
+function Filter({ column }) {
+  const columnFilterValue = column.getFilterValue()
+  const { filterVariant } = column.columnDef.meta ?? {}
+
+  return filterVariant === 'range' ? (
+    <div>
+      <div className="flex space-x-2">
+        {/* See faceted column filters example for min max values functionality */}
+        <DebouncedInput
+          type="number"
+          value={(columnFilterValue)?.[0] ?? ''}
+          onChange={(value) =>
+            column.setFilterValue((old) => [value, old?.[1]])
+          }
+          placeholder={`Min`}
+          className="w-24 border shadow rounded"
+        />
+        <DebouncedInput
+          type="number"
+          value={(columnFilterValue)?.[1] ?? ''}
+          onChange={(value) =>
+            column.setFilterValue((old) => [old?.[0], value])
+          }
+          placeholder={`Max`}
+          className="w-24 border shadow rounded"
+        />
+      </div>
+      <div className="h-1" />
+    </div>
+  ) : filterVariant === 'select' ? (
+    <select
+      onChange={(e) => column.setFilterValue(e.target.value)}
+      value={columnFilterValue?.toString()}
+    >
+      {/* See faceted column filters example for dynamic select options */}
+      <option value="">All</option>
+      <option value="complicated">complicated</option>
+      <option value="relationship">relationship</option>
+      <option value="single">single</option>
+    </select>
+  ) : (
+    <DebouncedInput
+      className="w-36 border shadow rounded"
+      onChange={(value) => column.setFilterValue(value)}
+      placeholder={`Search...`}
+      type="text"
+      value={(columnFilterValue ?? '')}
+    />
+    // See faceted column filters example for datalist search suggestions
+  )
+}
+
+// A typical debounced input react component
+function DebouncedInput({
+  value: initialValue,
+  onChange,
+  debounce = 500,
+  ...props
+}) {
+  const [value, setValue] = React.useState(initialValue)
+
+  React.useEffect(() => {
+    setValue(initialValue)
+  }, [initialValue])
+
+  React.useEffect(() => {
+    const timeout = setTimeout(() => {
+      onChange(value)
+    }, debounce)
+
+    return () => clearTimeout(timeout)
+  }, [value])
+
+  return (
+    <input
+      {...props}
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+    />
   )
 }

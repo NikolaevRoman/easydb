@@ -26,3 +26,10 @@ export const useTables = create(immer((set) => ({
     state.currentTable = value
   })
 })))
+
+export const useFilter = create(immer(set => ({
+  filterString: "",
+  setFilterString: (value) => set(state => {
+    state.filterString = value
+  })
+})))

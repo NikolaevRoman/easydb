@@ -120,6 +120,7 @@ export async function getTableData(db, table) {
 }
 
 export async function updateTableData(db, table, data) {
+  console.log(`Updating ${table} table...`)
   let ret = [];
   const client = getClient(db)
 
@@ -128,11 +129,11 @@ export async function updateTableData(db, table, data) {
 
     const query = `
       UPDATE ${table} 
-      SET ${data.column}=${data.value}
-      WHERE ctid = ${data.ctid}
+      SET ${data.column}='${data.value}'
+      WHERE ctid='${data.ctid}'
     `;
 
-
+    console.log("query", query)
     const res = await client.query(query);
     console.log("Query result")
 

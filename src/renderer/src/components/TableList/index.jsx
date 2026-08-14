@@ -1,4 +1,6 @@
+import React, { useEffect } from "react";
 import { useDatabases, useTables } from "../../store"
+import { refreshTable } from "../TableViewer/Functions";
 
 export default function TableList() {
   //store
@@ -9,11 +11,22 @@ export default function TableList() {
 
   const handleTableChange = async (event) => {
     const tableName = event.target.value;
-    const data = await window.api.getTableData(currentDatabase, tableName);
-    console.log(data);
+    const tableData = await refreshTable(currentDatabase, tableName);
     setCurrentTable(tableName)
-    setTableData(data);
+    setTableData(tableData);
   };
+
+  const loadTableData = async (tableName) => {
+    const tableData = await refreshTable(currentDatabase, tableName);
+    setCurrentTable(tableName)
+    setTableData(tableData);
+  }
+
+  useEffect(() => {
+    if (tables.length > 0) {
+      loadTableData(tables[0])
+    }
+  }, [tables])
 
   return < div >
     <select onChange={handleTableChange}>

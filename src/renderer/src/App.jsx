@@ -40,7 +40,11 @@ function App() {
   const handleDbSelection = async (event) => {
     console.log(event)
     setCurrentDatabase(event.target.value);
-    const result = await window.api.getDbTables(event.target.value);
+    updateTableList(event.target.value)
+  }
+
+  const updateTableList = async (db) => {
+    const result = await window.api.getDbTables(db);
     console.log(result)
     setTables(result)
   }
@@ -50,11 +54,18 @@ function App() {
     getConnectionString()
   }, [])
 
+  useEffect(() => {
+    if (dbList.length > 0) {
+      setCurrentDatabase(dbList[0]);
+      updateTableList(dbList[0])
+    }
+  }, [dbList])
+
   return (
     <div className="wrapper">
-    <Header>
+    {/* <Header>
       <button onClick={handleDbCreation}>Добавить базу</button>
-    </Header>
+    </Header> */}
       <select onChange={handleDbSelection}>
         {dbList.map(item => <option value={item}>{item}</option>)}
       </select>

@@ -8,7 +8,7 @@ const api = {
   createDb: (name) => ipcRenderer.invoke("createDb", name),
   getDbTables: (db) => ipcRenderer.invoke("getDbTables", db),
   getTableData: (db, table) => ipcRenderer.invoke("getTableData", db, table),
-  updateTableData: (db, table, data) => ipcRenderer.invoke("getTableData", db, table, data),
+  updateTableData: (db, table, data) => ipcRenderer.invoke("updateTableData", db, table, data),
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
